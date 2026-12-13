@@ -20,6 +20,8 @@ public class ChatService(
     ConversationService conversations,
     IChatClient chatClient,
     FleetTools fleetTools,
+    DocumentTools documentTools,
+    DocumentSourceCollector sources,
     IOptions<AiOptions> aiOptions,
     TimeProvider time,
     ILogger<ChatService> logger)
@@ -95,9 +97,8 @@ public class ChatService(
         var log = new ToolCallLog();
         foreach (var content in response.Messages.SelectMany(m => m.Contents)) log.Add(content);
         Log(userId, chat.ConversationId, log.Names, sw, response.Usage);
-        string[] sources = [];
-        await SaveAssistantAsync(chat.ConversationId, response.Text, sources, log, CancellationToken.None);
-        return (response.Text, sources);
+        await SaveAssistantAsync(chat.ConversationId, response.Text, sources.Names, log, CancellationToken.None);
+        return (response.Text, sources.Names);
     }
 
     /// <summary>
@@ -146,7 +147,7 @@ public class ChatService(
 
         Log(userId, chat.ConversationId, log.Names, sw, usage);
         if (interrupted) answer.Append(Interrupted);
-        await SaveAssistantAsync(chat.ConversationId, answer.ToString(), [], log, CancellationToken.None);
+        await SaveAssistantAsync(chat.ConversationId, answer.ToString(), sources.Names, log, CancellationToken.None);
     }
 
     private async IAsyncEnumerable<ChatResponseUpdate> OpenStream(PreparedChat chat, [EnumeratorCancellation] CancellationToken ct)
@@ -197,7 +198,7 @@ public class ChatService(
         }
     }
 
-    private ChatOptions ChatOptions() => new() { Tools = [.. fleetTools.AsAIFunctions()] };
+    private ChatOptions ChatOptions() => new() { Tools = [.. fleetTools.AsAIFunctions(), documentTools.AsAIFunction()] };
 
     private CancellationTokenSource TimeoutToken(CancellationToken ct)
     {
@@ -220,7 +221,7 @@ public class ChatService(
         return new AiUnavailableException(ex);
     }
 
-    private async Task SaveAssistantAsync(int conversationId, string content, string[] sources, ToolCallLog log, CancellationToken ct)
+    private async Task SaveAssistantAsync(int conversationId, string content, string[] sourceNames, ToolCallLog log, CancellationToken ct)
     {
         var now = time.GetUtcNow().UtcDateTime;
         db.Messages.Add(new Message
@@ -228,7 +229,7 @@ public class ChatService(
             ConversationId = conversationId,
             Role = "assistant",
             Content = content,
-            Sources = sources.Length == 0 ? null : System.Text.Json.JsonSerializer.Serialize(sources),
+            Sources = sourceNames.Length == 0 ? null : System.Text.Json.JsonSerializer.Serialize(sourceNames),
             ToolCalls = log.ToJson(),
             CreatedAt = now,
         });

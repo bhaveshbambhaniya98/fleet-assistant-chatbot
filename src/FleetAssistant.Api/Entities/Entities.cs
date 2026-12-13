@@ -76,3 +76,28 @@ public class Message
     public string? ToolCalls { get; set; }
     public DateTime CreatedAt { get; set; }
 }
+
+public class Document
+{
+    public int Id { get; set; }
+    public string FileName { get; set; } = "";
+    public string ContentType { get; set; } = "";
+    public int UploadedByUserId { get; set; }
+    public User? UploadedBy { get; set; }
+    public DateTime UploadedAt { get; set; }
+    public int ChunkCount { get; set; }
+    /// <summary>The original uploaded file, for viewing and downloading. Null for documents uploaded before this was stored.</summary>
+    public byte[]? Content { get; set; }
+    public List<DocumentChunk> Chunks { get; set; } = new();
+}
+
+public class DocumentChunk
+{
+    public int Id { get; set; }
+    public int DocumentId { get; set; }
+    public Document? Document { get; set; }
+    public int ChunkIndex { get; set; }
+    public string Text { get; set; } = "";
+    /// <summary>JSON array of floats.</summary>
+    public string Embedding { get; set; } = "";
+}

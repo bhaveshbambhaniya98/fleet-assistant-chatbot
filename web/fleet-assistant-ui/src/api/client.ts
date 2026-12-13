@@ -8,6 +8,7 @@ export type Role = 'Admin' | 'Employee'
 export interface User { id: number; name: string; email: string; role: Role }
 export interface LoginResponse { token: string; expiresAt: string; user: User }
 export interface Conversation { id: number; title: string; updatedAt: string }
+export interface DocumentInfo { id: number; fileName: string; uploadedAt: string; chunkCount: number }
 export interface Message { id: number; role: 'user' | 'assistant'; content: string; sources: string[] | null; createdAt: string }
 
 export class ApiError extends Error {
@@ -55,7 +56,8 @@ async function errorFrom(res: Response): Promise<ApiError> {
 export async function apiFetch(path: string, init: RequestInit = {}): Promise<Response> {
   const headers = new Headers(init.headers)
   if (token) headers.set('Authorization', `Bearer ${token}`)
-  if (init.body && !headers.has('Content-Type')) headers.set('Content-Type', 'application/json')
+  // FormData sets its own multipart Content-Type with the boundary.
+  if (init.body && !(init.body instanceof FormData) && !headers.has('Content-Type')) headers.set('Content-Type', 'application/json')
   const res = await fetch(`${API_URL}${path}`, { ...init, headers })
   if (res.status === 401 && path !== '/api/auth/login') {
     handleUnauthorized()
@@ -76,6 +78,18 @@ export const getMe = () => json<User>('/api/auth/me')
 export const listConversations = () => json<Conversation[]>('/api/conversations')
 export const getMessages = (id: number) => json<Message[]>(`/api/conversations/${id}/messages`)
 export const deleteConversation = (id: number) => apiFetch(`/api/conversations/${id}`, { method: 'DELETE' })
+
+export const listDocuments = () => json<DocumentInfo[]>('/api/documents')
+export const deleteDocument = (id: number) => apiFetch(`/api/documents/${id}`, { method: 'DELETE' })
+/** The original file as a Blob (the API needs the bearer token, so a plain link can't be used). */
+export async function getDocumentFile(id: number): Promise<Blob> {
+  return (await apiFetch(`/api/documents/${id}/file`)).blob()
+}
+export function uploadDocument(file: File) {
+  const form = new FormData()
+  form.append('file', file)
+  return json<{ id: number; fileName: string; chunkCount: number }>('/api/documents', { method: 'POST', body: form })
+}
 
 /**
  * Starts a streamed answer. Returns the conversation id (from X-Conversation-Id) and a reader

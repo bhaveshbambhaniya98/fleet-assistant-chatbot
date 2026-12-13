@@ -34,6 +34,8 @@ if (!EF.IsDesignTime)
         throw new InvalidOperationException("AI:ApiKey is not configured. Set it with dotnet user-secrets or the AI__ApiKey environment variable.");
     if (Missing(ai.ChatModel))
         throw new InvalidOperationException("AI:ChatModel is not configured. Set it with dotnet user-secrets or the AI__ChatModel environment variable.");
+    if (Missing(ai.EmbeddingModel))
+        throw new InvalidOperationException("AI:EmbeddingModel is not configured. Set it with dotnet user-secrets or the AI__EmbeddingModel environment variable.");
     if (Missing(jwt.SigningKey))
         throw new InvalidOperationException("Jwt:SigningKey is not configured. Set it with dotnet user-secrets or the Jwt__SigningKey environment variable.");
     if (jwt.SigningKey.Length < 32)
@@ -48,21 +50,25 @@ builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddHttpContextAccessor();
 
 // OpenAI, or Ollama through its OpenAI-compatible endpoint (free, local; no API key needed).
-builder.Services.AddChatClient(_ =>
-    {
-        var client = ai.IsOllama
-            ? new OpenAIClient(new ApiKeyCredential("ollama"), new OpenAIClientOptions { Endpoint = new Uri(ai.Endpoint) })
-            : new OpenAIClient(new ApiKeyCredential(ai.ApiKey));
-        return client.GetChatClient(ai.ChatModel).AsIChatClient();
-    })
+OpenAIClient CreateOpenAIClient() => ai.IsOllama
+    ? new OpenAIClient(new ApiKeyCredential("ollama"), new OpenAIClientOptions { Endpoint = new Uri(ai.Endpoint) })
+    : new OpenAIClient(new ApiKeyCredential(ai.ApiKey));
+
+builder.Services.AddChatClient(_ => CreateOpenAIClient().GetChatClient(ai.ChatModel).AsIChatClient())
     .UseFunctionInvocation()
     .UseLogging();
+builder.Services.AddEmbeddingGenerator(_ => CreateOpenAIClient().GetEmbeddingClient(ai.EmbeddingModel).AsIEmbeddingGenerator());
+builder.Services.AddMemoryCache();
 
 builder.Services.AddScoped<FleetTools>();
 builder.Services.AddScoped<ICurrentUser, HttpCurrentUser>();
 builder.Services.AddScoped<AuthService>();
 builder.Services.AddScoped<ConversationService>();
 builder.Services.AddScoped<ChatService>();
+builder.Services.AddScoped<DocumentSourceCollector>();
+builder.Services.AddScoped<DocumentTools>();
+builder.Services.AddScoped<EmbeddingSearchService>();
+builder.Services.AddScoped<DocumentService>();
 builder.Services.AddValidatorsFromAssemblyContaining<ChatRequestValidator>();
 
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
@@ -120,7 +126,8 @@ using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<FleetDbContext>();
     await db.Database.MigrateAsync();
-    if (app.Environment.IsDevelopment()) await DataSeeder.SeedAsync(db);
+    // Seed in Development, or when Seed:Enabled is true (used by docker compose).
+    if (app.Environment.IsDevelopment() || config.GetValue<bool>("Seed:Enabled")) await DataSeeder.SeedAsync(db);
 }
 
 app.UseCors();

@@ -1,0 +1,26 @@
+DRIVER RULES
+Sample document for the Fleet Assistant demo. The company, people and figures are fictional.
+
+1. Before every trip
+Check tyres, lights, brakes, mirrors, coolant and oil before starting. Record the odometer reading and the LR number in the trip sheet. Do not start a trip with a warning light on the dashboard; call the operations desk instead.
+
+2. Driving hours and rest
+A driver may drive for at most 4 hours without a break. After 4 hours, take a rest of at least 30 minutes. Total driving in one day must not exceed 10 hours. Between two working days there must be at least 8 hours of continuous rest. On trips longer than 900 km a second driver is assigned.
+
+3. Speed limits
+Keep to posted speed limits at all times. Company limits are 60 km per hour for loaded trucks and trailers on highways, 50 km per hour for tankers, and 30 km per hour inside towns and depots. Vehicles are tracked by GPS and over-speeding alerts are reviewed every week.
+
+4. Alcohol and phones
+Driving after drinking alcohol is strictly forbidden and leads to immediate removal from duty. Do not use a hand-held phone while driving. Use a hands-free set only for short calls with the operations desk.
+
+5. Loading and documents
+Do not carry more than the vehicle's rated capacity. Carry the LR copy, vehicle registration, insurance, permit and your licence on every trip. Passengers who are not company staff are not allowed in the cabin.
+
+6. Breakdowns and accidents
+In a breakdown, move the vehicle off the road if safe, switch on hazard lights, place warning triangles and call the operations desk. In an accident, first help anyone injured and call emergency services, then inform the operations desk. Do not admit liability at the scene.
+
+7. Parking and security
+Park only at approved halts, depots or guarded parking. Lock the cabin and fuel tank whenever the vehicle is left unattended.
+
+8. Fuel
+Follow the Fuel Policy for where and how to buy diesel. Report any fuel-gauge or tank problem as soon as it is noticed.

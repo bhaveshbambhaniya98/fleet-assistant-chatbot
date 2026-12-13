@@ -30,4 +30,8 @@ public class RagOptions
     public int ChunkOverlapWords { get; set; } = 80;
     public int TopK { get; set; } = 3;
     public double MinSimilarity { get; set; } = 0.3;
+    /// <summary>Text put before a search query before embedding (some models, e.g. nomic-embed-text, expect "search_query: ").</summary>
+    public string QueryPrefix { get; set; } = "";
+    /// <summary>Text put before each chunk before embedding (e.g. "search_document: ").</summary>
+    public string DocumentPrefix { get; set; } = "";
 }

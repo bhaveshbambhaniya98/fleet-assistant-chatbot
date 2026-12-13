@@ -28,11 +28,19 @@ public class ChatServiceTests
         _db.SaveChanges();
     }
 
+    private readonly DocumentSourceCollector _sources = new();
+
     private ChatService CreateService() => new(
         _db,
         new ConversationService(_db),
         _client.Object,
         new FleetTools(_db, NullLogger<FleetTools>.Instance),
+        new DocumentTools(
+            new EmbeddingSearchService(_db, new FakeEmbeddingGenerator(),
+                new Microsoft.Extensions.Caching.Memory.MemoryCache(new Microsoft.Extensions.Caching.Memory.MemoryCacheOptions()),
+                Microsoft.Extensions.Options.Options.Create(new RagOptions())),
+            _sources, NullLogger<DocumentTools>.Instance),
+        _sources,
         Microsoft.Extensions.Options.Options.Create(new AiOptions { MaxHistoryMessages = 20, RequestTimeoutSeconds = 30 }),
         TimeProvider.System,
         NullLogger<ChatService>.Instance);
@@ -62,6 +70,17 @@ public class ChatServiceTests
         Assert.Collection(conversation.Messages.OrderBy(m => m.Id),
             m => { Assert.Equal("user", m.Role); Assert.Equal("How much diesel did GJ12AB1234 use?", m.Content); },
             m => { Assert.Equal("assistant", m.Role); Assert.Equal("You used 100 litres.", m.Content); });
+    }
+
+    [Fact]
+    public async Task DocumentSourcesFound_AreSavedOnTheAnswer()
+    {
+        Answer("Only approved pumps may be used.");
+        _sources.Add(["Fuel Policy.pdf"]);
+        var id = await AskAsync(_alice, null, "What does the fuel policy say?");
+
+        var answer = await _db.Messages.SingleAsync(m => m.ConversationId == id && m.Role == "assistant");
+        Assert.Equal("[\"Fuel Policy.pdf\"]", answer.Sources);
     }
 
     [Fact]

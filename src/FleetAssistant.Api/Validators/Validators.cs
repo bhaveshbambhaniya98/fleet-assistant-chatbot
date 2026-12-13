@@ -39,3 +39,25 @@ public class MonthlyReportRequestValidator : AbstractValidator<MonthlyReportRequ
             .WithMessage("Month cannot be in the future.");
     }
 }
+
+/// <summary>Checks the uploaded file itself; DocumentService checks that text could be extracted.</summary>
+public class DocumentUploadValidator : AbstractValidator<IFormFile>
+{
+    public const long MaxBytes = 10 * 1024 * 1024;
+    public static readonly string[] AllowedExtensions = [".pdf", ".txt"];
+
+    public DocumentUploadValidator()
+    {
+        RuleFor(f => Path.GetExtension(f.FileName).ToLowerInvariant())
+            .Must(ext => AllowedExtensions.Contains(ext))
+            .WithMessage("Only .pdf and .txt files can be uploaded.")
+            .OverridePropertyName("file");
+        RuleFor(f => f.Length)
+            .GreaterThan(0).WithMessage("The file is empty.")
+            .LessThanOrEqualTo(MaxBytes).WithMessage("The file must be 10 MB or smaller.")
+            .OverridePropertyName("file");
+        RuleFor(f => Path.GetFileName(f.FileName))
+            .MaximumLength(200).WithMessage("The file name must be at most 200 characters.")
+            .OverridePropertyName("file");
+    }
+}

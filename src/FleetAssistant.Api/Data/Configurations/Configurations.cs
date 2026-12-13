@@ -82,3 +82,26 @@ public class MessageConfiguration : IEntityTypeConfiguration<Message>
             .HasForeignKey(x => x.ConversationId).OnDelete(DeleteBehavior.Cascade);
     }
 }
+
+public class DocumentConfiguration : IEntityTypeConfiguration<Document>
+{
+    public void Configure(EntityTypeBuilder<Document> b)
+    {
+        b.Property(x => x.FileName).HasMaxLength(200).IsRequired();
+        b.Property(x => x.ContentType).HasMaxLength(100).IsRequired();
+        b.Property(x => x.Content).HasColumnType("longblob");
+        b.HasOne(x => x.UploadedBy).WithMany().HasForeignKey(x => x.UploadedByUserId);
+    }
+}
+
+public class DocumentChunkConfiguration : IEntityTypeConfiguration<DocumentChunk>
+{
+    public void Configure(EntityTypeBuilder<DocumentChunk> b)
+    {
+        b.Property(x => x.Text).HasColumnType("longtext").IsRequired();
+        b.Property(x => x.Embedding).HasColumnType("longtext").IsRequired();
+        b.HasOne(x => x.Document).WithMany(d => d.Chunks)
+            .HasForeignKey(x => x.DocumentId).OnDelete(DeleteBehavior.Cascade);
+        b.HasIndex(x => new { x.DocumentId, x.ChunkIndex }).IsUnique();
+    }
+}

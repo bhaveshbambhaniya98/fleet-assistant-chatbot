@@ -46,6 +46,69 @@ namespace FleetAssistant.Api.Data.Migrations
                     b.ToTable("Conversations");
                 });
 
+            modelBuilder.Entity("FleetAssistant.Api.Entities.Document", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    b.Property<int>("ChunkCount")
+                        .HasColumnType("int");
+
+                    b.Property<byte[]>("Content")
+                        .HasColumnType("longblob");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)");
+
+                    b.Property<string>("FileName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("varchar(200)");
+
+                    b.Property<DateTime>("UploadedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<int>("UploadedByUserId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UploadedByUserId");
+
+                    b.ToTable("Documents");
+                });
+
+            modelBuilder.Entity("FleetAssistant.Api.Entities.DocumentChunk", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    b.Property<int>("ChunkIndex")
+                        .HasColumnType("int");
+
+                    b.Property<int>("DocumentId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Embedding")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DocumentId", "ChunkIndex")
+                        .IsUnique();
+
+                    b.ToTable("DocumentChunks");
+                });
+
             modelBuilder.Entity("FleetAssistant.Api.Entities.FuelEntry", b =>
                 {
                     b.Property<int>("Id")
@@ -250,6 +313,28 @@ namespace FleetAssistant.Api.Data.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("FleetAssistant.Api.Entities.Document", b =>
+                {
+                    b.HasOne("FleetAssistant.Api.Entities.User", "UploadedBy")
+                        .WithMany()
+                        .HasForeignKey("UploadedByUserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("UploadedBy");
+                });
+
+            modelBuilder.Entity("FleetAssistant.Api.Entities.DocumentChunk", b =>
+                {
+                    b.HasOne("FleetAssistant.Api.Entities.Document", "Document")
+                        .WithMany("Chunks")
+                        .HasForeignKey("DocumentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Document");
+                });
+
             modelBuilder.Entity("FleetAssistant.Api.Entities.FuelEntry", b =>
                 {
                     b.HasOne("FleetAssistant.Api.Entities.Trip", "Trip")
@@ -293,6 +378,11 @@ namespace FleetAssistant.Api.Data.Migrations
             modelBuilder.Entity("FleetAssistant.Api.Entities.Conversation", b =>
                 {
                     b.Navigation("Messages");
+                });
+
+            modelBuilder.Entity("FleetAssistant.Api.Entities.Document", b =>
+                {
+                    b.Navigation("Chunks");
                 });
 
             modelBuilder.Entity("FleetAssistant.Api.Entities.Vehicle", b =>

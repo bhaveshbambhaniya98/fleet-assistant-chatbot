@@ -1,0 +1,59 @@
+# Starts MySQL, the API and the web app. Copy .env.example to .env and fill it in first.
+# Default AI setup: Ollama running on the host machine (see README). For OpenAI, set AI_PROVIDER=OpenAI.
+services:
+  mysql:
+    image: mysql:8
+    environment:
+      MYSQL_DATABASE: fleet_assistant
+      MYSQL_USER: fleet
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?Set MYSQL_PASSWORD in .env}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD in .env}
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      # TCP (127.0.0.1), not the socket: during first-run setup MySQL runs a temporary server that
+      # answers on the socket only, and the API must not connect to that one.
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u fleet -p\"$$MYSQL_PASSWORD\" --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 20s
+
+  api:
+    build: ./src/FleetAssistant.Api
+    restart: on-failure
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      ConnectionStrings__Fleet: "server=mysql;port=3306;database=fleet_assistant;user=fleet;password=${MYSQL_PASSWORD}"
+      AI__Provider: ${AI_PROVIDER:-Ollama}
+      AI__Endpoint: ${AI_ENDPOINT:-http://host.docker.internal:11434/v1}
+      AI__ApiKey: ${AI_API_KEY:-}
+      AI__ChatModel: ${AI_CHAT_MODEL:-qwen2.5:7b}
+      AI__EmbeddingModel: ${AI_EMBEDDING_MODEL:-nomic-embed-text}
+      AI__RequestTimeoutSeconds: ${AI_REQUEST_TIMEOUT_SECONDS:-300}
+      Rag__MinSimilarity: ${RAG_MIN_SIMILARITY:-0.6}
+      Rag__QueryPrefix: "${RAG_QUERY_PREFIX-search_query: }"
+      Rag__DocumentPrefix: "${RAG_DOCUMENT_PREFIX-search_document: }"
+      Jwt__SigningKey: ${JWT_SIGNING_KEY:?Set JWT_SIGNING_KEY in .env}
+      Cors__AllowedOrigins__0: http://localhost:${WEB_PORT:-3000}
+      # Loads the fictional demo data (and demo logins) on first start.
+      Seed__Enabled: "true"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "${API_PORT:-8080}:8080"
+
+  web:
+    build:
+      context: ./web/fleet-assistant-ui
+      args:
+        VITE_API_URL: http://localhost:${API_PORT:-8080}
+    depends_on:
+      - api
+    ports:
+      - "${WEB_PORT:-3000}:8080"
+
+volumes:
+  mysql-data:
