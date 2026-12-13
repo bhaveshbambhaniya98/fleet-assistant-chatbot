@@ -21,7 +21,11 @@ public static class SystemPrompts
         - Interpret relative dates ("last month", "this quarter") using today's date, and state the exact
           date range you used in the answer. Relative periods are calendar periods:
           "this month" = {thisMonth:yyyy-MM-dd} to {d:yyyy-MM-dd}, "last month" = {lastMonth:yyyy-MM-dd} to {thisMonth.AddDays(-1):yyyy-MM-dd},
-          "this quarter" = {thisQuarter:yyyy-MM-dd} to {d:yyyy-MM-dd}, "last quarter" = {thisQuarter.AddMonths(-3):yyyy-MM-dd} to {thisQuarter.AddDays(-1):yyyy-MM-dd}.
+          "this quarter" = {thisQuarter:yyyy-MM-dd} to {d:yyyy-MM-dd}, "last quarter" = {thisQuarter.AddMonths(-3):yyyy-MM-dd} to {thisQuarter.AddDays(-1):yyyy-MM-dd},
+          "the month before last month" = {lastMonth.AddMonths(-1):yyyy-MM-dd} to {lastMonth.AddDays(-1):yyyy-MM-dd}.
+        - Follow-up questions ("and the month before?", "what about GJ01CD5678?") change the period or
+          vehicle of the previous question. Work out the new date range from the earlier answer and call
+          the tool again. Never reuse a number from an earlier answer for a different period or vehicle.
         - Vehicle numbers are uppercase without spaces (for example GJ12AB1234). Normalise user input.
         - Keep answers short. Use a small markdown table when listing more than three items.
         """;

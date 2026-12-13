@@ -16,7 +16,7 @@ namespace FleetAssistant.Api.Data.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.16")
+                .HasAnnotation("ProductVersion", "10.0.12")
                 .HasAnnotation("Relational:MaxIdentifierLength", 64);
 
             modelBuilder.Entity("FleetAssistant.Api.Entities.Conversation", b =>
@@ -110,6 +110,9 @@ namespace FleetAssistant.Api.Data.Migrations
                         .HasColumnType("varchar(20)");
 
                     b.Property<string>("Sources")
+                        .HasColumnType("longtext");
+
+                    b.Property<string>("ToolCalls")
                         .HasColumnType("longtext");
 
                     b.HasKey("Id");

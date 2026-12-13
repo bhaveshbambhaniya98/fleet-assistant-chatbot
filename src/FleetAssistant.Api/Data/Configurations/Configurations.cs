@@ -77,6 +77,7 @@ public class MessageConfiguration : IEntityTypeConfiguration<Message>
         b.Property(x => x.Role).HasMaxLength(20).IsRequired();
         b.Property(x => x.Content).HasColumnType("longtext").IsRequired();
         b.Property(x => x.Sources).HasColumnType("longtext");
+        b.Property(x => x.ToolCalls).HasColumnType("longtext");
         b.HasOne(x => x.Conversation).WithMany(c => c.Messages)
             .HasForeignKey(x => x.ConversationId).OnDelete(DeleteBehavior.Cascade);
     }

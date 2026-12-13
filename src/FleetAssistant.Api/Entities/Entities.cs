@@ -72,5 +72,7 @@ public class Message
     public string Role { get; set; } = "user";
     public string Content { get; set; } = "";
     public string? Sources { get; set; }
+    /// <summary>JSON array of the tool calls (and their results) behind an assistant answer, replayed in later prompts.</summary>
+    public string? ToolCalls { get; set; }
     public DateTime CreatedAt { get; set; }
 }
