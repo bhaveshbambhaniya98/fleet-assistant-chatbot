@@ -9,3 +9,6 @@ public class AiUnavailableException(Exception? inner = null)
 
 /// <summary>Maps to 401.</summary>
 public class AuthenticationFailedException(string message) : Exception(message);
+
+/// <summary>Maps to 409: the request conflicts with the current state (e.g. reviewing a report twice).</summary>
+public class ConflictException(string message) : Exception(message);

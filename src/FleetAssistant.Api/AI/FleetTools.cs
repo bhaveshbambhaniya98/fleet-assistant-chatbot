@@ -22,6 +22,8 @@ public class FleetTools(FleetDbContext db, ILogger<FleetTools> logger)
     public record EfficiencyResult(string VehicleNo, string FromDate, string ToDate, decimal TotalKm, decimal Litres, decimal? KmPerLitre);
     public record EfficiencyRank(string VehicleNo, decimal TotalKm, decimal Litres, decimal KmPerLitre);
     public record VehicleItem(string VehicleNo, string Type, bool IsActive);
+    public record FuelComparison(int Rank, string VehicleNo, decimal Litres, decimal PreviousLitres,
+        decimal? ChangePercent, string? FlagReason);
 
     public IEnumerable<AIFunction> AsAIFunctions() =>
     [
@@ -30,6 +32,7 @@ public class FleetTools(FleetDbContext db, ILogger<FleetTools> logger)
         AIFunctionFactory.Create(GetTripsForVehicle),
         AIFunctionFactory.Create(GetFuelEfficiency),
         AIFunctionFactory.Create(GetFleetEfficiencyRanking),
+        AIFunctionFactory.Create(CompareFuelUsage),
         AIFunctionFactory.Create(ListVehicles),
     ];
 
@@ -122,6 +125,7 @@ public class FleetTools(FleetDbContext db, ILogger<FleetTools> logger)
         [Description("Start date, inclusive, yyyy-MM-dd")] string fromDate,
         [Description("End date, inclusive, yyyy-MM-dd")] string toDate,
         [Description("true to list the least efficient vehicles first")] bool worstFirst = false,
+        [Description("How many vehicles to return, 1-50 (default 50)")] int count = MaxRows,
         CancellationToken ct = default) =>
         Run(nameof(GetFleetEfficiencyRanking), async () =>
         {
@@ -137,9 +141,44 @@ public class FleetTools(FleetDbContext db, ILogger<FleetTools> logger)
             var ranked = litres.Where(l => l.Value > 0)
                 .Select(l => new EfficiencyRank(l.Key, km.GetValueOrDefault(l.Key), l.Value,
                     Math.Round(km.GetValueOrDefault(l.Key) / l.Value, 2)));
-            ranked = worstFirst ? ranked.OrderBy(r => r.KmPerLitre) : ranked.OrderByDescending(r => r.KmPerLitre);
-            return ranked.Take(MaxRows).ToList();
+            ranked = worstFirst
+                ? ranked.OrderBy(r => r.KmPerLitre).ThenBy(r => r.VehicleNo)
+                : ranked.OrderByDescending(r => r.KmPerLitre).ThenBy(r => r.VehicleNo);
+            return ranked.Take(Math.Clamp(count, 1, MaxRows)).ToList();
         });
+
+    [Description("Top diesel consumers in a period, each with its litres in a comparison period and the percentage change " +
+                 "(computed for you). previousLitres is 0 and changePercent null when the vehicle had no fuel in the comparison period. " +
+                 "flagReason is set when litres rose more than 20%.")]
+    public Task<object> CompareFuelUsage(
+        [Description("Period start, inclusive, yyyy-MM-dd")] string fromDate,
+        [Description("Period end, inclusive, yyyy-MM-dd")] string toDate,
+        [Description("Comparison period start, inclusive, yyyy-MM-dd")] string previousFromDate,
+        [Description("Comparison period end, inclusive, yyyy-MM-dd")] string previousToDate,
+        [Description("How many top vehicles to return, 1-20")] int count = 10,
+        CancellationToken ct = default) =>
+        Run(nameof(CompareFuelUsage), async () =>
+        {
+            if (!TryRange(fromDate, toDate, out var from, out var toExcl, out var err)) return err!;
+            if (!TryRange(previousFromDate, previousToDate, out var prevFrom, out var prevToExcl, out err)) return err!;
+            var current = await LitresByVehicle(from, toExcl, ct);
+            var previous = await LitresByVehicle(prevFrom, prevToExcl, ct);
+            return current.OrderByDescending(c => c.Value).ThenBy(c => c.Key).Take(Math.Clamp(count, 1, 20))
+                .Select((c, i) =>
+                {
+                    var prev = previous.GetValueOrDefault(c.Key);
+                    decimal? change = prev == 0 ? null : Math.Round((c.Value - prev) / prev * 100, 1);
+                    return new FuelComparison(i + 1, c.Key, c.Value, prev, change,
+                        change > 20 ? $"Litres up {change}% month on month ({prev} L to {c.Value} L)" : null);
+                }).ToList();
+        });
+
+    private async Task<Dictionary<string, decimal>> LitresByVehicle(DateTime from, DateTime toExclusive, CancellationToken ct) =>
+        (await db.FuelEntries.AsNoTracking()
+            .Where(f => f.EntryDate >= from && f.EntryDate < toExclusive)
+            .Select(f => new { f.Vehicle!.VehicleNo, f.Litres })
+            .ToListAsync(ct))
+        .GroupBy(x => x.VehicleNo).ToDictionary(g => g.Key, g => g.Sum(x => x.Litres));
 
     [Description("Lists fleet vehicles, optionally filtered by type (Truck, Trailer, Tanker).")]
     public Task<object> ListVehicles(

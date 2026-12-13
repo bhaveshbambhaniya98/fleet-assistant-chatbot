@@ -36,3 +36,29 @@
 - **Upload limits.** Validator checks extension (.pdf/.txt), size (1 byte-10 MB) and name length; the service rejects files with no extractable text. An unreadable PDF is a 400, an embeddings failure a 503.
 - **Samples.** `docs/samples/fuel-policy.pdf` (rendered from text with PdfPig, so the demo exercises PDF extraction) and `docs/samples/driver-rules.txt`. Each is under 600 words, so each becomes one chunk.
 - **Docker.** The API image runs as the .NET images' non-root `app` user; the web image uses `nginx-unprivileged`. Compose seeds demo data by setting `Seed__Enabled=true` (seeding otherwise runs only in Development), so Swagger and Development error details stay off in the containers. The MySQL healthcheck pings over TCP, because on first start MySQL runs a temporary setup server reachable only through the socket; the API also has `restart: on-failure`. By default the containers use Ollama on the host through `host.docker.internal`; Ollama itself is not containerised because its models are several GB and it is much faster with host hardware.
+
+## Phase 4 – Monthly report agent
+
+- **Microsoft Agent Framework: `Microsoft.Agents.AI` 1.29.0.** The agent is built with
+  `IChatClient.AsAIAgent(new ChatClientAgentOptions { Name, Description, ChatOptions = { Instructions, Tools }, UseProvidedChatClientAsIs = true })`
+  and run with `AIAgent.RunAsync(string, cancellationToken:)`, which returns an `AgentResponse` (`.Text`, `.Messages`, `.Usage`).
+  `ChatClientAgentOptions` has no `Instructions` property; instructions go in `ChatOptions.Instructions`.
+  `UseProvidedChatClientAsIs = true` stops the agent from adding its own function-invocation layer, because the
+  registered `IChatClient` already has `UseFunctionInvocation()` and logging.
+- **New read-only tool `CompareFuelUsage`.** The spec's steps 1–2 call `GetTopFuelConsumers` twice and leave the
+  model to match vehicles and compute the month-on-month change. With qwen2.5:7b that produced invented
+  previous-month figures in testing. The new tool does the matching, the percentage (one decimal, `null` when
+  there was no fuel last month) and the >20% flag reason in C#, so the model only copies numbers. It is an EF Core
+  query like the other tools and writes nothing.
+- **`GetFleetEfficiencyRanking` takes an optional `count`** (default 50, as before), so the agent asks for the
+  worst 3 directly. Ties are broken by vehicle number so results are stable.
+- **The report prompt** follows the spec's five steps but names the exact tools and date ranges (computed in C#
+  from the requested month), and asks for the table columns explicitly.
+- **Approval:** a generated report is saved as `PendingApproval`. Approve/Reject is allowed only from
+  `PendingApproval`; a second review returns **409 Conflict** (new `ConflictException`). Rejected reports are kept.
+- **Timeouts:** `AI:ReportTimeoutSeconds` (default 600) applies to report generation. The OpenAI client's own
+  100-second network timeout and its 3 automatic retries are switched off in `Program.cs`, so our timeouts and
+  the single 429 retry from Phase 2 are the only ones that apply. Before this, a slow local model was cut off
+  after 100 s and retried 3 times.
+- **Ollama context:** the report needs about 4,000 input tokens, which is at Ollama's default context limit of
+  4,096. Set `OLLAMA_CONTEXT_LENGTH=8192` for Ollama. On a CPU-only laptop a report takes about 5–8 minutes.

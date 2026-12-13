@@ -3,6 +3,7 @@ import { AdminRoute, ProtectedRoute } from './auth/AuthContext'
 import LoginPage from './pages/LoginPage'
 import ChatPage from './pages/ChatPage'
 import DocumentsPage from './pages/DocumentsPage'
+import ReportsPage from './pages/ReportsPage'
 
 export default function App() {
   return (
@@ -10,6 +11,7 @@ export default function App() {
       <Route path="/login" element={<LoginPage />} />
       <Route path="/" element={<ProtectedRoute><ChatPage /></ProtectedRoute>} />
       <Route path="/documents" element={<AdminRoute><DocumentsPage /></AdminRoute>} />
+      <Route path="/reports" element={<AdminRoute><ReportsPage /></AdminRoute>} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   )

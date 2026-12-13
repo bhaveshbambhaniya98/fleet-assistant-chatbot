@@ -40,6 +40,7 @@ public class ExceptionHandlingMiddleware(RequestDelegate next, ILogger<Exception
                 Title = "One or more validation errors occurred.",
             },
             NotFoundException => new ProblemDetails { Status = StatusCodes.Status404NotFound, Title = "Not found", Detail = ex.Message },
+            ConflictException => new ProblemDetails { Status = StatusCodes.Status409Conflict, Title = "Conflict", Detail = ex.Message },
             AuthenticationFailedException => new ProblemDetails { Status = StatusCodes.Status401Unauthorized, Title = "Unauthorized", Detail = ex.Message },
             AiUnavailableException => new ProblemDetails { Status = StatusCodes.Status503ServiceUnavailable, Title = "AI service unavailable", Detail = ex.Message },
             _ => new ProblemDetails

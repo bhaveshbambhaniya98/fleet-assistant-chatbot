@@ -54,6 +54,7 @@ export default function Sidebar({ user, conversations, activeId, open, onClose, 
           <div className="text-xs text-slate-400">{user.role}</div>
           <div className="mt-2 flex gap-3">
             {user.role === 'Admin' && <Link to="/documents" className="text-blue-300 hover:underline">Documents</Link>}
+            {user.role === 'Admin' && <Link to="/reports" className="text-blue-300 hover:underline">Reports</Link>}
             <button onClick={onSignOut} className="text-slate-300 hover:underline">Sign out</button>
           </div>
         </div>

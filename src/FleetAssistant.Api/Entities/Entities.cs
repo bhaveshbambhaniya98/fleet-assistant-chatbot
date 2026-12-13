@@ -101,3 +101,24 @@ public class DocumentChunk
     /// <summary>JSON array of floats.</summary>
     public string Embedding { get; set; } = "";
 }
+
+public static class ReportStatus
+{
+    public const string PendingApproval = "PendingApproval";
+    public const string Approved = "Approved";
+    public const string Rejected = "Rejected";
+}
+
+public class Report
+{
+    public int Id { get; set; }
+    /// <summary>"YYYY-MM".</summary>
+    public string Month { get; set; } = "";
+    /// <summary>Markdown produced by the agent.</summary>
+    public string Content { get; set; } = "";
+    public string Status { get; set; } = ReportStatus.PendingApproval;
+    public int CreatedByUserId { get; set; }
+    public User? CreatedBy { get; set; }
+    public DateTime CreatedAt { get; set; }
+    public DateTime? ReviewedAt { get; set; }
+}

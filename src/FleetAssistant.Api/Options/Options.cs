@@ -12,6 +12,8 @@ public class AiOptions
     public string ApiKey { get; set; } = "";
     public int MaxHistoryMessages { get; set; } = 20;
     public int RequestTimeoutSeconds { get; set; } = 60;
+    /// <summary>The report agent makes several tool calls and writes a long answer, so it gets its own timeout.</summary>
+    public int ReportTimeoutSeconds { get; set; } = 600;
 }
 
 public class JwtOptions

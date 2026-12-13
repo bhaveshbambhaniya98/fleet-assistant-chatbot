@@ -11,3 +11,6 @@ public record VehicleDto(int Id, string VehicleNo, string Type);
 
 /// <summary>Request for the phase 4 monthly report; its validator exists from phase 2.</summary>
 public record MonthlyReportRequest(string Month);
+
+public record ReportDto(int Id, string Month, string Content, string Status, DateTime CreatedAt, DateTime? ReviewedAt);
+public record ReportStatusDto(int Id, string Status);

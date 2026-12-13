@@ -50,9 +50,19 @@ builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddHttpContextAccessor();
 
 // OpenAI, or Ollama through its OpenAI-compatible endpoint (free, local; no API key needed).
-OpenAIClient CreateOpenAIClient() => ai.IsOllama
-    ? new OpenAIClient(new ApiKeyCredential("ollama"), new OpenAIClientOptions { Endpoint = new Uri(ai.Endpoint) })
-    : new OpenAIClient(new ApiKeyCredential(ai.ApiKey));
+// The client's own defaults (100 s network timeout, 3 automatic retries) would cut off slow local
+// models and multiply waits; our services apply AI:RequestTimeoutSeconds / AI:ReportTimeoutSeconds and
+// the single 429 retry the spec asks for.
+OpenAIClient CreateOpenAIClient()
+{
+    var options = new OpenAIClientOptions
+    {
+        NetworkTimeout = TimeSpan.FromSeconds(Math.Max(ai.RequestTimeoutSeconds, ai.ReportTimeoutSeconds) + 30),
+        RetryPolicy = new System.ClientModel.Primitives.ClientRetryPolicy(maxRetries: 0),
+    };
+    if (ai.IsOllama) options.Endpoint = new Uri(ai.Endpoint);
+    return new OpenAIClient(new ApiKeyCredential(ai.IsOllama ? "ollama" : ai.ApiKey), options);
+}
 
 builder.Services.AddChatClient(_ => CreateOpenAIClient().GetChatClient(ai.ChatModel).AsIChatClient())
     .UseFunctionInvocation()
@@ -69,6 +79,7 @@ builder.Services.AddScoped<DocumentSourceCollector>();
 builder.Services.AddScoped<DocumentTools>();
 builder.Services.AddScoped<EmbeddingSearchService>();
 builder.Services.AddScoped<DocumentService>();
+builder.Services.AddScoped<ReportAgentService>();
 builder.Services.AddValidatorsFromAssemblyContaining<ChatRequestValidator>();
 
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)

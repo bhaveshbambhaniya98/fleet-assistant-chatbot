@@ -8,6 +8,8 @@ export type Role = 'Admin' | 'Employee'
 export interface User { id: number; name: string; email: string; role: Role }
 export interface LoginResponse { token: string; expiresAt: string; user: User }
 export interface Conversation { id: number; title: string; updatedAt: string }
+export type ReportStatus = 'PendingApproval' | 'Approved' | 'Rejected'
+export interface Report { id: number; month: string; content: string; status: ReportStatus; createdAt: string; reviewedAt: string | null }
 export interface DocumentInfo { id: number; fileName: string; uploadedAt: string; chunkCount: number }
 export interface Message { id: number; role: 'user' | 'assistant'; content: string; sources: string[] | null; createdAt: string }
 
@@ -81,6 +83,12 @@ export const deleteConversation = (id: number) => apiFetch(`/api/conversations/$
 
 export const listDocuments = () => json<DocumentInfo[]>('/api/documents')
 export const deleteDocument = (id: number) => apiFetch(`/api/documents/${id}`, { method: 'DELETE' })
+export const listReports = () => json<Report[]>('/api/reports')
+export const generateReport = (month: string) =>
+  json<Report>('/api/reports/monthly', { method: 'POST', body: JSON.stringify({ month }) })
+export const approveReport = (id: number) => json<{ id: number; status: ReportStatus }>(`/api/reports/${id}/approve`, { method: 'POST' })
+export const rejectReport = (id: number) => json<{ id: number; status: ReportStatus }>(`/api/reports/${id}/reject`, { method: 'POST' })
+
 /** The original file as a Blob (the API needs the bearer token, so a plain link can't be used). */
 export async function getDocumentFile(id: number): Promise<Blob> {
   return (await apiFetch(`/api/documents/${id}/file`)).blob()

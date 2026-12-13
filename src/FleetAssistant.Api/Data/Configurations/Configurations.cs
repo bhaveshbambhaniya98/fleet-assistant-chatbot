@@ -105,3 +105,15 @@ public class DocumentChunkConfiguration : IEntityTypeConfiguration<DocumentChunk
         b.HasIndex(x => new { x.DocumentId, x.ChunkIndex }).IsUnique();
     }
 }
+
+public class ReportConfiguration : IEntityTypeConfiguration<Report>
+{
+    public void Configure(EntityTypeBuilder<Report> b)
+    {
+        b.Property(x => x.Month).HasMaxLength(7).IsRequired();
+        b.Property(x => x.Content).HasColumnType("longtext").IsRequired();
+        b.Property(x => x.Status).HasMaxLength(20).IsRequired();
+        b.HasOne(x => x.CreatedBy).WithMany().HasForeignKey(x => x.CreatedByUserId);
+        b.HasIndex(x => x.Month);
+    }
+}
