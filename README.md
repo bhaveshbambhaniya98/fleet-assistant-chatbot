@@ -4,8 +4,7 @@ An AI chat assistant for transport operations: staff ask plain-English questions
 
 ![Chat page](docs/screenshots/chat.png)
 
-<!-- Demo GIF placeholder: record a short run-through and save it as docs/screenshots/demo.gif -->
-![Demo](docs/screenshots/demo.gif)
+<!-- Demo GIF placeholder: record a short run-through, save it as docs/screenshots/demo.gif and add: ![Demo](docs/screenshots/demo.gif) -->
 
 ## Features
 

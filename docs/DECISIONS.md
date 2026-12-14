@@ -65,7 +65,7 @@
 
 ## Phase 5 – Polish
 
-- **README** follows spec section 14. The screenshots and demo GIF are placeholders: they are captured from a running app and saved under `docs/screenshots/` with the names listed in `docs/screenshots/README.md`.
+- **README** follows spec section 14. Screenshots were captured from the Docker app (Ollama, qwen2.5:7b) with a headless browser. The demo GIF is still a placeholder comment in the README; record it and save it as `docs/screenshots/demo.gif`.
 - **Build warnings.** `dotnet build` and `npm run build` finish with no warnings; the two nullable warnings in `ChatServiceTests` were fixed.
 - **Secrets check.** The full Git history was searched for API keys, signing keys and passwords; only placeholders (`SET_VIA_SECRETS`, `change-me`) and `${...}` references to `.env` were found. `.env` has never been committed.
 - **Deviations from the spec, summarised:** solution at the repository root and `FleetAssistant.slnx` (the .NET 10 default) instead of `.sln`; Ollama supported as an alternative provider; React 19 instead of 18; `PdfPig` package ID; extra `Messages.ToolCalls` and `Documents.Content` columns; extra `CompareFuelUsage` tool and `count` on `GetFleetEfficiencyRanking`; document view/download endpoint. Reasons are in the phase sections above.
