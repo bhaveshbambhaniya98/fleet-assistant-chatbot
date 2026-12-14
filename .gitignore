@@ -8,3 +8,4 @@ dist/
 .env
 appsettings.*.local.json
 TestResults/
+FLEET_ASSISTANT_SPEC.md
