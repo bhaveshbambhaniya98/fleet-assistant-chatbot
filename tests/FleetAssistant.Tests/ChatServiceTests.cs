@@ -122,7 +122,7 @@ public class ChatServiceTests
         var id = await AskAsync(_alice, null, "Diesel for GJ12AB1234 last month?");
         await AskAsync(_alice, id, "and the month before?");
 
-        var second = (IEnumerable<ChatMessage>)_client.Invocations[1].Arguments[0];
+        var second = (IEnumerable<ChatMessage>)_client.Invocations[1].Arguments[0]!;
         var list = second.ToList();
         Assert.Equal(ChatRole.System, list[0].Role);
         Assert.Equal([ChatRole.User, ChatRole.Assistant, ChatRole.Tool, ChatRole.Assistant, ChatRole.User], list.Skip(1).Select(m => m.Role));

@@ -62,3 +62,10 @@
   after 100 s and retried 3 times.
 - **Ollama context:** the report needs about 4,000 input tokens, which is at Ollama's default context limit of
   4,096. Set `OLLAMA_CONTEXT_LENGTH=8192` for Ollama. On a CPU-only laptop a report takes about 5–8 minutes.
+
+## Phase 5 – Polish
+
+- **README** follows spec section 14. The screenshots and demo GIF are placeholders: they are captured from a running app and saved under `docs/screenshots/` with the names listed in `docs/screenshots/README.md`.
+- **Build warnings.** `dotnet build` and `npm run build` finish with no warnings; the two nullable warnings in `ChatServiceTests` were fixed.
+- **Secrets check.** The full Git history was searched for API keys, signing keys and passwords; only placeholders (`SET_VIA_SECRETS`, `change-me`) and `${...}` references to `.env` were found. `.env` has never been committed.
+- **Deviations from the spec, summarised:** solution at the repository root and `FleetAssistant.slnx` (the .NET 10 default) instead of `.sln`; Ollama supported as an alternative provider; React 19 instead of 18; `PdfPig` package ID; extra `Messages.ToolCalls` and `Documents.Content` columns; extra `CompareFuelUsage` tool and `count` on `GetFleetEfficiencyRanking`; document view/download endpoint. Reasons are in the phase sections above.
