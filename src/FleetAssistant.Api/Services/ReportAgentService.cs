@@ -80,8 +80,12 @@ public class ReportAgentService(
         UseProvidedChatClientAsIs = true,
     });
 
-    public async Task<List<ReportDto>> ListAsync(CancellationToken ct) =>
-        (await db.Reports.AsNoTracking().OrderByDescending(r => r.CreatedAt).ToListAsync(ct)).Select(ToDto).ToList();
+    public async Task<List<ReportDto>> ListAsync(bool approvedOnly, CancellationToken ct)
+    {
+        var query = db.Reports.AsNoTracking();
+        if (approvedOnly) query = query.Where(r => r.Status == ReportStatus.Approved);
+        return (await query.OrderByDescending(r => r.CreatedAt).ToListAsync(ct)).Select(ToDto).ToList();
+    }
 
     public Task<ReportStatusDto> ApproveAsync(int id, CancellationToken ct) => ReviewAsync(id, ReportStatus.Approved, ct);
     public Task<ReportStatusDto> RejectAsync(int id, CancellationToken ct) => ReviewAsync(id, ReportStatus.Rejected, ct);

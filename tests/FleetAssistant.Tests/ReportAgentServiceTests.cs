@@ -103,4 +103,21 @@ public class ReportAgentServiceTests
         await Assert.ThrowsAsync<AiUnavailableException>(() => Service().GenerateAsync(_adminId, "2026-11", CancellationToken.None));
         Assert.Empty(_db.Reports);
     }
+
+    [Fact]
+    public async Task List_ApprovedOnly_HidesPendingAndRejectedReports()
+    {
+        var approved = await GenerateAsync("2026-09");
+        var rejected = await GenerateAsync("2026-10");
+        var pending = await GenerateAsync("2026-11");
+        await Service().ApproveAsync(approved, CancellationToken.None);
+        await Service().RejectAsync(rejected, CancellationToken.None);
+
+        var forEmployee = await Service().ListAsync(approvedOnly: true, CancellationToken.None);
+        var forAdmin = await Service().ListAsync(approvedOnly: false, CancellationToken.None);
+
+        Assert.Equal([approved], forEmployee.Select(r => r.Id));
+        Assert.Equal(3, forAdmin.Count);
+        Assert.Contains(forAdmin, r => r.Id == pending);
+    }
 }

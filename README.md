@@ -11,8 +11,8 @@ An AI chat assistant for transport operations: staff ask plain-English questions
 - **Chat over fleet data.** The model answers from MySQL through read-only C# tools (fuel usage, top consumers, trips, fuel efficiency, efficiency ranking, month-on-month comparison, vehicle list). It never writes SQL.
 - **Answers stream in** token by token, and follow-ups ("and the month before?") use the conversation history.
 - **Documents (RAG).** Admins upload PDF or text policies; they are chunked, embedded and searched, and answers name their source document. Questions the documents don't cover get "not found in the documents".
-- **Monthly report agent.** An Admin picks a month; an agent built with Microsoft Agent Framework writes a report with a top-consumers table, month-on-month change and flagged vehicles. It stays *Pending approval* until an Admin approves or rejects it.
-- **Accounts and roles.** JWT login; Employees chat and see their own history, Admins also manage documents and reports.
+- **Monthly report agent.** An Admin picks a month; an agent built with Microsoft Agent Framework writes a report with a top-consumers table, month-on-month change and flagged vehicles. It stays *Pending approval* until an Admin approves or rejects it; approved reports are then visible to every user.
+- **Accounts and roles.** JWT login; Employees chat, see their own history and read approved reports; Admins also manage documents and generate and review reports.
 - **Runs on OpenAI or locally on Ollama**, with one setting.
 
 | Documents | Reports |
@@ -115,7 +115,7 @@ and open http://localhost:5173. Run the tests with `dotnet test` from the reposi
 | Email | Password | Role |
 | --- | --- | --- |
 | admin@fleet.local | Password@123 | Admin (documents and reports) |
-| employee@fleet.local | Password@123 | Employee |
+| employee@fleet.local | Password@123 | Employee (chat, approved reports) |
 
 Sample documents to upload are in `docs/samples/` (`fuel-policy.pdf`, `driver-rules.txt`).
 
@@ -135,7 +135,7 @@ The full list, with the reasons, is in [`docs/DECISIONS.md`](docs/DECISIONS.md).
 - **Read-only tools.** Every AI tool is a C# method that only reads; the AI cannot insert, update or delete anything.
 - **The model never writes SQL.** Queries are written in C# with EF Core. The model only picks a tool and its arguments, which are validated (dates, vehicle numbers) before use. Calculations such as month-on-month change are done in C#, so the model copies numbers rather than computing them.
 - **Embeddings in MySQL.** Chunk vectors are stored as JSON, cached in memory and compared in C#. That is fine for a few dozen documents; at larger scale a vector database (Qdrant, Azure AI Search, or MySQL HeatWave vector features) would replace it.
-- **Human approval for agent output.** Reports are saved as *Pending approval* and only an Admin can approve or reject them; a report can be reviewed once.
+- **Human approval for agent output.** Reports are saved as *Pending approval* and only an Admin can approve or reject them; a report can be reviewed once. Employees see only approved reports, so approval is what publishes a report.
 - **Secrets.** API keys, the JWT signing key and database passwords come only from user secrets or environment variables (`.env`, git-ignored). Committed config holds `SET_VIA_SECRETS` placeholders, and the API refuses to start if a required secret is missing.
 
 ## Limitations and next steps
@@ -144,5 +144,6 @@ The full list, with the reasons, is in [`docs/DECISIONS.md`](docs/DECISIONS.md).
 - Small local models are slow on CPU and less reliable at tool calling than hosted models; prompts and tools were shaped around `qwen2.5:7b`.
 - The JWT is kept in `sessionStorage`; an httpOnly cookie with CSRF protection would be safer.
 - No refresh tokens or user management UI; users come from the seeder.
+- The same Admin can generate and approve a report; a rule that a different person must review it would need more than one Admin.
 - Reports are plain markdown; export to PDF or Excel would be a natural next step.
 - No rate limiting per user, and no tracing or metrics beyond logs.

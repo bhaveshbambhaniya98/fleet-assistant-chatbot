@@ -11,7 +11,7 @@ export default function App() {
       <Route path="/login" element={<LoginPage />} />
       <Route path="/" element={<ProtectedRoute><ChatPage /></ProtectedRoute>} />
       <Route path="/documents" element={<AdminRoute><DocumentsPage /></AdminRoute>} />
-      <Route path="/reports" element={<AdminRoute><ReportsPage /></AdminRoute>} />
+      <Route path="/reports" element={<ProtectedRoute><ReportsPage /></ProtectedRoute>} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   )

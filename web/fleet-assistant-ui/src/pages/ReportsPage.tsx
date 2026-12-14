@@ -4,6 +4,7 @@ import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import * as api from '../api/client'
 import { relativeTime } from '../components/relativeTime'
+import { useAuth } from '../auth/useAuth'
 
 const STATUS_STYLE: Record<api.ReportStatus, string> = {
   PendingApproval: 'bg-amber-100 text-amber-800',
@@ -29,6 +30,7 @@ function previousMonth() {
 }
 
 export default function ReportsPage() {
+  const isAdmin = useAuth().user?.role === 'Admin'
   const [reports, setReports] = useState<api.Report[] | null>(null)
   const [selectedId, setSelectedId] = useState<number | null>(null)
   const [month, setMonth] = useState(previousMonth)
@@ -81,9 +83,13 @@ export default function ReportsPage() {
       <div className="mt-4 flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-xl font-semibold text-slate-900">Monthly fuel reports</h1>
-          <p className="text-sm text-slate-500">Written by the report agent from fleet data. A report is final only after an Admin approves it.</p>
+          <p className="text-sm text-slate-500">
+            {isAdmin
+              ? 'Written by the report agent from fleet data. A report is final only after an Admin approves it.'
+              : 'Approved monthly reports, written by the report agent from fleet data and checked by an Admin.'}
+          </p>
         </div>
-        <div className="flex items-end gap-2">
+        {isAdmin && <div className="flex items-end gap-2">
           <label className="text-sm">
             <span className="block text-slate-700">Month</span>
             <input type="month" value={month} max={currentMonth()} onChange={e => setMonth(e.target.value)} disabled={generating}
@@ -93,7 +99,7 @@ export default function ReportsPage() {
             className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-60">
             {generating ? 'Generating…' : 'Generate'}
           </button>
-        </div>
+        </div>}
       </div>
 
       {generating && (
@@ -106,7 +112,7 @@ export default function ReportsPage() {
       <div className="mt-4 grid gap-4 md:grid-cols-[16rem_1fr]">
         <ul className="space-y-1" aria-label="Reports">
           {reports === null && <li className="text-sm text-slate-500">Loading…</li>}
-          {reports?.length === 0 && <li className="text-sm text-slate-500">No reports yet.</li>}
+          {reports?.length === 0 && <li className="text-sm text-slate-500">{isAdmin ? 'No reports yet.' : 'No approved reports yet.'}</li>}
           {reports?.map(r => (
             <li key={r.id}>
               <button onClick={() => setSelectedId(r.id)}
@@ -126,7 +132,7 @@ export default function ReportsPage() {
             <>
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-4 py-3">
                 <span className={`rounded px-2 py-0.5 text-sm ${STATUS_STYLE[selected.status]}`}>{STATUS_LABEL[selected.status]}</span>
-                {selected.status === 'PendingApproval' && (
+                {isAdmin && selected.status === 'PendingApproval' && (
                   <div className="flex gap-2">
                     <button onClick={() => void review('reject')} disabled={reviewing}
                       className="rounded-lg border border-red-300 px-4 py-1.5 text-sm font-medium text-red-700 hover:bg-red-50 disabled:opacity-60">
@@ -144,7 +150,7 @@ export default function ReportsPage() {
               </div>
             </>
           ) : (
-            <p className="p-4 text-sm text-slate-500">Choose a month and click Generate, or pick a report from the list.</p>
+            <p className="p-4 text-sm text-slate-500">{isAdmin ? 'Choose a month and click Generate, or pick a report from the list.' : 'Pick a report from the list.'}</p>
           )}
         </section>
       </div>
